@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سوق - عربة التسوق</title>
+<style>
+:root{--bg:#eaeded;--card:#fff;--text:#0f1111;--muted:#565959;--head:#131921;--accent:#febd69;--btn:#ffd814;--line:#ddd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1111;--card:#1c2126;--text:#f0f2f2;--muted:#a9b0b0;--line:#333}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--head);display:flex;align-items:center;gap:12px;padding:10px 16px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.logo{color:#fff;font-size:28px;font-weight:bold;text-decoration:none;position:relative;padding-bottom:8px}
+.logo span{color:var(--accent)}
+.logo::after{content:"";position:absolute;bottom:2px;right:4px;left:4px;height:4px;border-bottom:3px solid var(--accent);border-radius:0 0 50% 50%}
+.search{flex:1;min-width:200px;display:flex}
+.search input{flex:1;padding:10px 12px;border:0;border-radius:0 6px 6px 0;font-size:16px;outline:none;background:#fff;color:#111}
+.search button{background:var(--accent);border:0;padding:0 16px;border-radius:6px 0 0 6px;font-size:18px;cursor:pointer}
+.cartbtn{background:none;border:0;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.cartbtn .ic{font-size:30px;position:relative}
+.badge{position:absolute;top:-6px;left:-8px;background:var(--accent);color:#111;font-size:12px;font-weight:bold;border-radius:50%;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line)}
+.card .em{font-size:64px;text-align:center}
+.card h3{margin:0;font-size:16px}
+.price{font-weight:bold;color:#b12704;font-size:18px}
+.desc{color:var(--muted);font-size:13px;line-height:1.6;flex:1}
+.add{background:var(--btn);color:#111;border:0;border-radius:20px;padding:8px;cursor:pointer;font-size:14px}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:18px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:9}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(400px,100%);background:var(--card);z-index:10;transform:translateX(-100%);transition:transform .25s;display:flex;flex-direction:column;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+#drawer.open{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.dh button{background:none;border:0;font-size:24px;cursor:pointer;color:var(--text)}
+#items{flex:1;overflow-y:auto;margin:10px 0}
+.item{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.item .em{font-size:32px}
+.item .inf{flex:1;font-size:14px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+.rm{background:none;border:0;cursor:pointer;font-size:18px}
+.sum{border-top:2px solid var(--line);padding-top:10px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;margin:4px 0}
+.sum .disc{color:#007600}
+.sum .total{font-weight:bold;font-size:18px}
+.note{font-size:12px;color:var(--muted)}
+.checkout{width:100%;margin-top:8px;padding:10px;background:var(--btn);color:#111;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#">sou<span>q</span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="ابحث عن منتج...">
+    <button id="sbtn" aria-label="بحث">🔍</button>
+  </div>
+  <button class="cartbtn" id="openCart"><span class="ic">🛒<span class="badge" id="count">0</span></span> العربة</button>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">مفيش منتجات مطابقة للبحث 😕</div>
+</main>
+<div id="overlay"></div>
+<aside id="drawer">
+  <div class="dh"><h2>عربة التسوق</h2><button id="closeCart" aria-label="إغلاق">✕</button></div>
+  <div id="items"></div>
+  <div class="sum">
+    <div><span>المجموع</span><span id="sub">0</span></div>
+    <div class="disc" id="discRow" style="display:none"><span>خصم 10%</span><span id="disc">0</span></div>
+    <div class="total"><span>الإجمالي</span><span id="total">0</span></div>
+    <div class="note">خصم 10% تلقائي لو المجموع أكتر من 5000 جنيه</div>
+  </div>
+  <button class="checkout" id="checkout">إتمام الشراء</button>
+</aside>
+<script>
+const products = [
+  {id:1,em:"📱",name:"موبايل سامسونج Galaxy A54",price:12500,desc:"شاشة 6.4 بوصة AMOLED، كاميرا 50 ميجا، بطارية 5000 mAh."},
+  {id:2,em:"💻",name:"لابتوب Lenovo IdeaPad",price:18900,desc:"معالج Core i5، رامات 8 جيجا، هارد SSD سعة 512 جيجا."},
+  {id:3,em:"🎧",name:"سماعة بلوتوث لاسلكية",price:850,desc:"عزل ضوضاء، تشغيل 30 ساعة، ميكروفون مدمج للمكالمات."},
+  {id:4,em:"⌚",name:"ساعة ذكية Smart Watch",price:1600,desc:"متابعة النبض والخطوات، مقاومة للماء، تنبيهات الرسائل."},
+  {id:5,em:"📺",name:"تلفزيون 43 بوصة 4K",price:9800,desc:"شاشة سمارت بدقة 4K مع واي فاي وتطبيقات نتفليكس ويوتيوب."},
+  {id:6,em:"📷",name:"كاميرا ديجيتال Canon",price:14200,desc:"دقة 24 ميجا بكسل، تصوير فيديو Full HD، عدسة قابلة للتبديل."},
+  {id:7,em:"🎮",name:"جهاز ألعاب PlayStation",price:21000,desc:"أداء عالي مع دعم 4K، يشمل يد تحكم لاسلكية واحدة."},
+  {id:8,em:"⌨️",name:"كيبورد ميكانيكال RGB",price:700,desc:"مفاتيح ميكانيكية بإضاءة ملونة، مناسب للألعاب والكتابة."},
+  {id:9,em:"🖱️",name:"ماوس لاسلكي",price:250,desc:"ماوس هادئ بدقة 1600 DPI وبطارية تدوم شهور."},
+  {id:10,em:"🖥️",name:"شاشة كمبيوتر 24 بوصة",price:3800,desc:"شاشة Full HD بمعدل تحديث 75Hz وحواف رفيعة."},
+  {id:11,em:"🔊",name:"سبيكر بلوتوث محمول",price:1100,desc:"صوت قوي وباس عميق، مقاوم للماء، بطارية 12 ساعة."},
+  {id:12,em:"🎒",name:"شنطة ظهر للابتوب",price:450,desc:"مقاومة للماء بجيوب متعددة ومنفذ شحن USB خارجي."},
+  {id:13,em:"👟",name:"حذاء رياضي Running",price:1300,desc:"خفيف ومريح للجري، نعل ماص للصدمات وتهوية ممتازة."},
+  {id:14,em:"👕",name:"تيشيرت قطن 100%",price:180,desc:"قماش قطن ناعم، متوفر بعدة ألوان ومقاسات."},
+  {id:15,em:"👖",name:"بنطلون جينز",price:520,desc:"جينز بقصة مريحة وخامة متينة تتحمل الاستخدام اليومي."},
+  {id:16,em:"🕶️",name:"نظارة شمس",price:600,desc:"عدسات بحماية UV400 وإطار خفيف الوزن."},
+  {id:17,em:"☕",name:"ماكينة قهوة",price:5400,desc:"تحضير إسبريسو وكابتشينو بضغطة زر، خزان 1.5 لتر."},
+  {id:18,em:"🍳",name:"طقم حلل جرانيت",price:2900,desc:"7 قطع بطبقة جرانيت غير لاصقة وغطاء زجاجي."},
+  {id:19,em:"🧊",name:"ثلاجة 2 باب",price:16500,desc:"سعة 400 لتر، نظام نو فروست وتوفير في الكهرباء."},
+  {id:20,em:"🌀",name:"مروحة ستاند",price:950,desc:"3 سرعات، ارتفاع قابل للتعديل وتشغيل هادئ."},
+  {id:21,em:"🧹",name:"مكنسة كهربائية",price:2300,desc:"قوة شفط 2000 وات مع فلتر HEPA لحبس الأتربة."},
+  {id:22,em:"💡",name:"لمبة LED ذكية",price:150,desc:"تتحكم فيها من الموبايل، 16 مليون لون وتوفر الطاقة."},
+  {id:23,em:"📚",name:"كتاب تعلم JavaScript",price:320,desc:"شرح مبسط للجافا سكريبت من الأساسيات للمشاريع العملية."},
+  {id:24,em:"🚲",name:"عجلة رياضية",price:4700,desc:"إطار ألومنيوم خفيف، 21 سرعة وفرامل أمامية وخلفية."},
+  {id:25,em:"🪑",name:"كرسي مكتب مريح",price:2100,desc:"مسند ظهر مريح، ارتفاع قابل للتعديل وعجلات متحركة."}
+];
+const cart = {}; // id -> qty
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("ar-EG", {maximumFractionDigits:2}) + " جنيه";
+
+function renderProducts(){
+  const term = $("q").value.trim().toLowerCase();
+  const list = products.filter(p => p.name.toLowerCase().includes(term) || p.desc.toLowerCase().includes(term));
+  $("grid").innerHTML = list.map(p => `
+    <div class="card">
+      <div class="em">${p.em}</div>
+      <h3>${p.name}</h3>
+      <div class="price">${fmt(p.price)}</div>
+      <div class="desc">${p.desc}</div>
+      <button class="add" data-id="${p.id}">أضف للعربة</button>
+    </div>`).join("");
+  $("empty").style.display = list.length ? "none" : "block";
+}
+
+function renderCart(){
+  const ids = Object.keys(cart);
+  let sub = 0, count = 0;
+  $("items").innerHTML = ids.length ? ids.map(id => {
+    const p = products.find(x => x.id == id), q = cart[id];
+    sub += p.price * q; count += q;
+    return `<div class="item">
+      <div class="em">${p.em}</div>
+      <div class="inf">${p.name}<br><b>${fmt(p.price * q)}</b></div>
+      <div class="qty"><button data-act="dec" data-id="${id}">−</button><span>${q}</span><button data-act="inc" data-id="${id}">+</button></div>
+      <button class="rm" data-act="rm" data-id="${id}" aria-label="حذف">🗑️</button>
+    </div>`;
+  }).join("") : '<div class="empty">العربة فاضية</div>';
+  const discount = sub > 5000 ? sub * 0.10 : 0;
+  $("sub").textContent = fmt(sub);
+  $("discRow").style.display = discount ? "flex" : "none";
+  $("disc").textContent = "- " + fmt(discount);
+  $("total").textContent = fmt(sub - discount);
+  $("count").textContent = count;
+}
+
+function openCart(open){
+  $("drawer").classList.toggle("open", open);
+  $("overlay").style.display = open ? "block" : "none";
+}
+
+$("q").addEventListener("input", renderProducts);
+$("sbtn").addEventListener("click", renderProducts);
+$("grid").addEventListener("click", e => {
+  const id = e.target.dataset.id;
+  if(!id) return;
+  cart[id] = (cart[id] || 0) + 1;
+  renderCart();
+  const b = e.target; b.textContent = "✓ اتضاف";
+  setTimeout(() => b.textContent = "أضف للعربة", 800);
+});
+$("items").addEventListener("click", e => {
+  const {act, id} = e.target.dataset;
+  if(!act) return;
+  if(act === "inc") cart[id]++;
+  if(act === "dec" && --cart[id] <= 0) delete cart[id];
+  if(act === "rm") delete cart[id];
+  renderCart();
+});
+$("openCart").addEventListener("click", () => openCart(true));
+$("closeCart").addEventListener("click", () => openCart(false));
+$("overlay").addEventListener("click", () => openCart(false));
+$("checkout").addEventListener("click", () => {
+  if(!Object.keys(cart).length) return alert("العربة فاضية!");
+  alert("تم تأكيد طلبك! الإجمالي: " + $("total").textContent);
+  for(const k in cart) delete cart[k];
+  renderCart(); openCart(false);
+});
+renderProducts(); renderCart();
+</script>
+</body>
+</html>
